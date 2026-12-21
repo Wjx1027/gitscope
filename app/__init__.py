@@ -38,6 +38,15 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(home_bp)
     app.register_blueprint(repo_bp)
 
+    # 注册 API 蓝图与后台任务调度器
+    from app.api.metrics import api_metrics_bp
+    from app.api.repos import api_repos_bp
+    from app.tasks.runner import task_runner
+
+    app.register_blueprint(api_repos_bp)
+    app.register_blueprint(api_metrics_bp)
+    task_runner.init_app(app)
+
     # 首次启动自动建表
     with app.app_context():
         db.create_all()

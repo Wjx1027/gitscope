@@ -112,7 +112,7 @@ def parse_commits(
             db.session.flush()
 
             for modified in commit.modified_files or []:
-                file_path = modified.new_path or modified.old_path
+                file_path = (modified.new_path or modified.old_path or "").replace("\\", "/")
                 if not file_path:
                     continue
                 db.session.add(

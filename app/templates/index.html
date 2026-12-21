@@ -71,10 +71,18 @@
             <p class="repo-url">{{ repo.url }}</p>
             <div class="repo-card-foot">
                 <span class="repo-time">{{ repo.created_at.strftime('%Y-%m-%d') }} 添加</span>
-                <form method="post" action="{{ url_for('repo.delete', repo_id=repo.id) }}"
-                      onsubmit="return confirm('确定删除仓库「{{ repo.name }}」及其全部分析数据吗？');">
-                    <button class="btn btn-danger-ghost btn-sm" type="submit">删除</button>
-                </form>
+                <div class="repo-card-actions">
+                    <form method="post" action="{{ url_for('repo.analyze', repo_id=repo.id) }}">
+                        <button class="btn btn-primary btn-sm" type="submit"
+                                {% if repo.status in ('analyzing', 'cloning') %}disabled{% endif %}>
+                            {% if repo.status in ('analyzing', 'cloning') %}分析中…{% elif repo.status == 'done' %}重新分析{% else %}开始分析{% endif %}
+                        </button>
+                    </form>
+                    <form method="post" action="{{ url_for('repo.delete', repo_id=repo.id) }}"
+                          onsubmit="return confirm('确定删除仓库「{{ repo.name }}」及其全部分析数据吗？');">
+                        <button class="btn btn-danger-ghost btn-sm" type="submit">删除</button>
+                    </form>
+                </div>
             </div>
         </article>
         {% endfor %}
