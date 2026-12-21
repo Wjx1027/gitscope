@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} 代码健康度 · GitScope{% endblock %}
+{% block page_title %}代码健康度{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-main">
+        <a class="back-link" href="{{ url_for('home.index', _anchor='repos') }}">← 返回仓库列表</a>
+        <h1>{{ repo.name }}
+            {% if repo.status == 'done' %}<span class="badge badge-done">已完成</span>{% endif %}
+        </h1>
+        <p class="page-sub">{{ repo.url }}</p>
+    </div>
+    <form method="post" action="{{ url_for('code.analyze', repo_id=repo.id) }}">
+        <button class="btn btn-primary btn-sm" type="submit">扫描代码</button>
+    </form>
+</div>
+
+<nav class="analysis-tabs">
+    <a class="tab" href="{{ url_for('evolution.index', repo_id=repo.id) }}">演化分析</a>
+    <a class="tab" href="{{ url_for('issues.index', repo_id=repo.id) }}">Issue 规律</a>
+    <a class="tab active" href="{{ url_for('code.index', repo_id=repo.id) }}">代码健康度</a>
+</nav>
+
+<section class="metric-grid">
+    <article class="stat-card">
+        <p class="stat-label">扫描文件</p>
+        <p class="stat-value" id="code-files">—</p>
+        <p class="stat-hint">个 Python 文件</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">代码总行数</p>
+        <p class="stat-value" id="code-loc">—</p>
+        <p class="stat-hint">物理行</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">平均复杂度</p>
+        <p class="stat-value" id="code-avg">—</p>
+        <p class="stat-hint">圈复杂度均值</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">坏味道总数</p>
+        <p class="stat-value" id="code-smells">—</p>
+        <p class="stat-hint">可量化问题</p>
+    </article>
+</section>
+
+<section class="chart-grid">
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>复杂度分布</h2>
+            <p>按文件最大圈复杂度分桶</p>
+        </div>
+        <div class="chart" id="chart-code-complexity"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>坏味道类型</h2>
+            <p>各类问题数量</p>
+        </div>
+        <div class="chart" id="chart-code-smells"></div>
+    </article>
+    <article class="panel chart-card chart-wide">
+        <div class="chart-head">
+            <h2>最差文件 TOP 10</h2>
+            <p>按最大圈复杂度排序</p>
+        </div>
+        <div class="chart" id="chart-code-top"></div>
+    </article>
+</section>
+
+<section class="panel table-panel">
+    <div class="table-toolbar">
+        <h2>文件明细</h2>
+        <div class="table-controls">
+            <input id="code-search" type="search" placeholder="按路径搜索…">
+            <select id="code-sort">
+                <option value="complexity">按复杂度排序</option>
+                <option value="loc">按代码行数排序</option>
+                <option value="name">按文件名排序</option>
+            </select>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>文件</th>
+                <th>行数</th>
+                <th>函数</th>
+                <th>类</th>
+                <th>平均复杂度</th>
+                <th>最大复杂度</th>
+                <th>坏味道</th>
+            </tr>
+            </thead>
+            <tbody id="code-table-body"></tbody>
+        </table>
+    </div>
+    <div class="table-pager">
+        <button class="btn btn-ghost btn-sm" type="button" id="code-prev">上一页</button>
+        <span id="code-page-info">1 / 1</span>
+        <button class="btn btn-ghost btn-sm" type="button" id="code-next">下一页</button>
+    </div>
+</section>
+
+<section class="panel chart-card" style="margin-top: 16px;">
+    <div class="chart-head">
+        <h2>模块依赖图</h2>
+        <p>仅展示仓库内部模块之间的 import 依赖</p>
+    </div>
+    <div class="chart" id="chart-code-deps" style="height: 480px;"></div>
+</section>
+
+<script>window.GITSCOPE_REPO_ID = {{ repo.id }};</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/code.js') }}"></script>
+{% endblock %}

@@ -20,6 +20,7 @@
 <nav class="analysis-tabs">
     <a class="tab" href="{{ url_for('evolution.index', repo_id=repo.id) }}">演化分析</a>
     <a class="tab active" href="{{ url_for('issues.index', repo_id=repo.id) }}">Issue 规律</a>
+    <a class="tab" href="{{ url_for('code.index', repo_id=repo.id) }}">代码健康度</a>
 </nav>
 
 <section class="metric-grid">

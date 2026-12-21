@@ -3,7 +3,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.models import Qwerty, db
-from app.services import git_stats, issue_analyzer
+from app.services import code_stats, git_stats, issue_analyzer
 
 api_metrics_bp = Blueprint("api_metrics", __name__, url_prefix="/api")
 
@@ -55,4 +55,33 @@ def issue_stats(repo_id: int):
     db.get_or_404(Qwerty, repo_id)
     return jsonify(
         {"code": 0, "message": "ok", "data": issue_analyzer.get_issue_stats(repo_id)}
+    )
+
+@api_metrics_bp.get("/repos/<int:repo_id>/code/summary")
+def code_summary(repo_id: int):
+    """代码健康度汇总指标。"""
+    db.get_or_404(Qwerty, repo_id)
+    return jsonify({"code": 0, "message": "ok", "data": code_stats.get_code_summary(repo_id)})
+
+
+@api_metrics_bp.get("/repos/<int:repo_id>/code/health")
+def code_health(repo_id: int):
+    """文件级代码指标分页列表。"""
+    db.get_or_404(Qwerty, repo_id)
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 50, type=int)
+    sort = request.args.get("sort", "complexity")
+    keyword = request.args.get("keyword", "").strip()
+    data = code_stats.get_code_files(
+        repo_id, sort=sort, page=page, per_page=per_page, keyword=keyword
+    )
+    return jsonify({"code": 0, "message": "ok", "data": data})
+
+
+@api_metrics_bp.get("/repos/<int:repo_id>/code/dependencies")
+def code_dependencies(repo_id: int):
+    """模块依赖图数据。"""
+    db.get_or_404(Qwerty, repo_id)
+    return jsonify(
+        {"code": 0, "message": "ok", "data": code_stats.get_code_dependencies(repo_id)}
     )

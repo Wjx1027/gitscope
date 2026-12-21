@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from flask import Flask
 
 from app.models import AnalysisTask, Qwerty, db, utcnow
+from app.services.code_analyzer import scan_repo
 from app.services.git_analyzer import analyze_repo
 from app.services.issue_analyzer import fetch_and_analyze_issues
 
@@ -61,6 +62,15 @@ class TaskRunner:
                     task.status = "success"
                     task.progress = 100
                     task.message = f"采集完成：{summary['issues']} 条 Issue"
+                    task.finished_at = utcnow()
+                    db.session.commit()
+                elif task_type == "code_scan":
+                    summary = scan_repo(repo, progress)
+                    task.status = "success"
+                    task.progress = 100
+                    task.message = (
+                        f"扫描完成：{summary['files']} 个文件，{summary['smells']} 处坏味道"
+                    )
                     task.finished_at = utcnow()
                     db.session.commit()
                 else:

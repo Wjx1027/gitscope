@@ -32,6 +32,7 @@ def create_app(config_class=Config) -> Flask:
     db.init_app(app)
 
     # 注册页面蓝图
+    from app.views.code import code_bp
     from app.views.evolution import evolution_bp
     from app.views.home import home_bp
     from app.views.issues import issues_bp
@@ -41,6 +42,7 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(repo_bp)
     app.register_blueprint(evolution_bp)
     app.register_blueprint(issues_bp)
+    app.register_blueprint(code_bp)
 
     # 注册 API 蓝图与后台任务调度器
     from app.api.metrics import api_metrics_bp
