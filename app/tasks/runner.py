@@ -6,6 +6,7 @@ from flask import Flask
 
 from app.models import AnalysisTask, Qwerty, db, utcnow
 from app.services.git_analyzer import analyze_repo
+from app.services.issue_analyzer import fetch_and_analyze_issues
 
 
 class TaskRunner:
@@ -44,8 +45,9 @@ class TaskRunner:
             task.started_at = utcnow()
             task.progress = 1
             task.message = "任务开始"
-            repo.status = "analyzing"
-            repo.error_message = None
+            if task_type == "git_parse":
+                repo.status = "analyzing"
+                repo.error_message = None
             db.session.commit()
 
             def progress(percent: int, message: str) -> None:
@@ -54,16 +56,25 @@ class TaskRunner:
                 db.session.commit()
 
             try:
-                summary = analyze_repo(repo, progress)
-                task.status = "success"
-                task.progress = 100
-                task.message = (
-                    f"分析完成：{summary['commits']} 条提交，{summary['contributors']} 位贡献者"
-                )
-                task.finished_at = utcnow()
-                repo.status = "done"
-                repo.analyzed_at = utcnow()
-                db.session.commit()
+                if task_type == "issue_fetch":
+                    summary = fetch_and_analyze_issues(repo, progress)
+                    task.status = "success"
+                    task.progress = 100
+                    task.message = f"采集完成：{summary['issues']} 条 Issue"
+                    task.finished_at = utcnow()
+                    db.session.commit()
+                else:
+                    summary = analyze_repo(repo, progress)
+                    task.status = "success"
+                    task.progress = 100
+                    task.message = (
+                        f"分析完成：{summary['commits']} 条提交，"
+                        f"{summary['contributors']} 位贡献者"
+                    )
+                    task.finished_at = utcnow()
+                    repo.status = "done"
+                    repo.analyzed_at = utcnow()
+                    db.session.commit()
             except Exception as exc:
                 db.session.rollback()
                 task = db.session.get(AnalysisTask, task_id)
@@ -72,7 +83,7 @@ class TaskRunner:
                     task.status = "failed"
                     task.message = str(exc)
                     task.finished_at = utcnow()
-                if repo is not None:
+                if repo is not None and task_type == "git_parse":
                     repo.status = "failed"
                     repo.error_message = str(exc)
                 db.session.commit()

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} Issue 规律 · GitScope{% endblock %}
+{% block page_title %}Issue 规律{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-main">
+        <a class="back-link" href="{{ url_for('home.index', _anchor='repos') }}">← 返回仓库列表</a>
+        <h1>{{ repo.name }}
+            <span class="badge badge-{{ repo.status }}">{{ '已完成' if repo.status == 'done' else '待分析' }}</span>
+        </h1>
+        <p class="page-sub">{{ repo.url }}</p>
+    </div>
+    <form method="post" action="{{ url_for('issues.analyze', repo_id=repo.id) }}">
+        <button class="btn btn-primary btn-sm" type="submit">采集 Issue 数据</button>
+    </form>
+</div>
+
+<nav class="analysis-tabs">
+    <a class="tab" href="{{ url_for('evolution.index', repo_id=repo.id) }}">演化分析</a>
+    <a class="tab active" href="{{ url_for('issues.index', repo_id=repo.id) }}">Issue 规律</a>
+</nav>
+
+<section class="metric-grid">
+    <article class="stat-card">
+        <p class="stat-label">Issue 总数</p>
+        <p class="stat-value" id="issue-total">—</p>
+        <p class="stat-hint">条缺陷与讨论</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">开放中</p>
+        <p class="stat-value" id="issue-open">—</p>
+        <p class="stat-hint">条未关闭 Issue</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">Bug 占比</p>
+        <p class="stat-value" id="issue-bug-ratio">—</p>
+        <p class="stat-hint">带 bug 标签的 Issue</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">中位修复时长</p>
+        <p class="stat-value" id="issue-median-days">—</p>
+        <p class="stat-hint">天（创建到关闭）</p>
+    </article>
+</section>
+
+<section class="chart-grid">
+    <article class="panel chart-card chart-wide">
+        <div class="chart-head">
+            <h2>Issue 月度趋势</h2>
+            <p>每月新增与关闭数量</p>
+        </div>
+        <div class="chart" id="chart-issue-monthly"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>修复时长分布</h2>
+            <p>Issue 从创建到关闭的耗时区间</p>
+        </div>
+        <div class="chart" id="chart-issue-lifecycle"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>状态分布</h2>
+            <p>开放 / 关闭占比</p>
+        </div>
+        <div class="chart" id="chart-issue-state"></div>
+    </article>
+    <article class="panel chart-card chart-wide">
+        <div class="chart-head">
+            <h2>标签 TOP 15</h2>
+            <p>Issue 标签使用频率</p>
+        </div>
+        <div class="chart" id="chart-issue-labels"></div>
+    </article>
+</section>
+
+<script>window.GITSCOPE_REPO_ID = {{ repo.id }};</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/issues.js') }}"></script>
+{% endblock %}

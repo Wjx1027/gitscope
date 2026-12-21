@@ -19,6 +19,11 @@
     </div>
 </div>
 
+<nav class="analysis-tabs">
+    <a class="tab active" href="{{ url_for('evolution.index', repo_id=repo.id) }}">演化分析</a>
+    <a class="tab" href="{{ url_for('issues.index', repo_id=repo.id) }}">Issue 规律</a>
+</nav>
+
 <section class="metric-grid">
     <article class="stat-card">
         <p class="stat-label">提交总数</p>

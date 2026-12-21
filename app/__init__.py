@@ -34,11 +34,13 @@ def create_app(config_class=Config) -> Flask:
     # 注册页面蓝图
     from app.views.evolution import evolution_bp
     from app.views.home import home_bp
+    from app.views.issues import issues_bp
     from app.views.repo import repo_bp
 
     app.register_blueprint(home_bp)
     app.register_blueprint(repo_bp)
     app.register_blueprint(evolution_bp)
+    app.register_blueprint(issues_bp)
 
     # 注册 API 蓝图与后台任务调度器
     from app.api.metrics import api_metrics_bp
