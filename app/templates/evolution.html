@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} 演化分析 · GitScope{% endblock %}
+{% block page_title %}演化分析{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-main">
+        <a class="back-link" href="{{ url_for('home.index', _anchor='repos') }}">← 返回仓库列表</a>
+        <h1>{{ repo.name }}
+            {% if repo.status == 'done' %}<span class="badge badge-done">已完成</span>{% endif %}
+        </h1>
+        <p class="page-sub">{{ repo.url }}</p>
+    </div>
+    <div class="range-switch" id="granularity-switch">
+        <button class="chip active" type="button" data-granularity="month">按月</button>
+        <button class="chip" type="button" data-granularity="quarter">按季度</button>
+        <button class="chip" type="button" data-granularity="year">按年</button>
+    </div>
+</div>
+
+<section class="metric-grid">
+    <article class="stat-card">
+        <p class="stat-label">提交总数</p>
+        <p class="stat-value" id="metric-commits">—</p>
+        <p class="stat-hint">条 Git 提交</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">贡献者</p>
+        <p class="stat-value" id="metric-contributors">—</p>
+        <p class="stat-hint">位开发者</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">涉及文件</p>
+        <p class="stat-value" id="metric-files">—</p>
+        <p class="stat-hint">个文件被修改</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">TOP5 集中度</p>
+        <p class="stat-value" id="metric-top-share">—</p>
+        <p class="stat-hint">头部贡献者提交占比</p>
+    </article>
+</section>
+
+<section class="chart-grid">
+    <article class="panel chart-card chart-wide">
+        <div class="chart-head">
+            <h2>提交趋势</h2>
+            <p>按时间粒度统计的提交数量</p>
+        </div>
+        <div class="chart" id="chart-trend"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>提交类型分布</h2>
+            <p>规则引擎分类结果</p>
+        </div>
+        <div class="chart" id="chart-categories"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>贡献者分层</h2>
+            <p>核心 / 活跃 / 边缘</p>
+        </div>
+        <div class="chart" id="chart-tiers"></div>
+    </article>
+    <article class="panel chart-card chart-wide">
+        <div class="chart-head">
+            <h2>代码规模增长</h2>
+            <p>累计净增代码行数变化</p>
+        </div>
+        <div class="chart" id="chart-cumulative"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>贡献者 TOP 20</h2>
+            <p>按提交次数排序</p>
+        </div>
+        <div class="chart chart-tall" id="chart-contributors"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>文件热度 TOP 20</h2>
+            <p>按文件变更次数排序</p>
+        </div>
+        <div class="chart chart-tall" id="chart-hotfiles"></div>
+    </article>
+</section>
+
+<script>window.GITSCOPE_REPO_ID = {{ repo.id }};</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/evolution.js') }}"></script>
+{% endblock %}
