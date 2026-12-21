@@ -1,28 +1,26 @@
-"""Git 仓库克隆、提交历史解析与入库。"""
+"""Git 仓库克隆、提交历史解析与入库。
 
+提交历史通过 ``git log --numstat`` 一次性批量读取，避免逐条提交计算 diff，
+在中型仓库（数千提交）上比 PyDriller 遍历快一个数量级。
+"""
+
+import os
 import shutil
+import stat
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
 from flask import current_app
 from git import Repo as GitRepo
-from pydriller import ModificationType
-from pydriller import Repository as DrillRepository
 
 from app.models import Commit, CommitFile, Contributor, Qwerty, db
 from app.services.classifier import classify_commit_message
 
 ProgressCallback = Callable[[int, str], None]
 
-CHANGE_TYPE_MAP = {
-    ModificationType.ADD: "A",
-    ModificationType.DELETE: "D",
-    ModificationType.MODIFY: "M",
-    ModificationType.RENAME: "R",
-    ModificationType.COPY: "C",
-    ModificationType.UNKNOWN: "M",
-}
+GIT_LOG_FORMAT = "__COMMIT__%x00%H%x00%an%x00%ae%x00%aI%x00%s"
 
 
 class GitAnalyzeError(RuntimeError):
@@ -34,17 +32,43 @@ def repo_local_path(repo: Qwerty) -> Path:
     return Path(current_app.config["REPO_DIR"]).resolve() / f"{repo.id}_{repo.name}"
 
 
-def clone_repo(repo: Qwerty) -> Path:
-    """克隆（或重新克隆）仓库到受管目录。"""
-    path = repo_local_path(repo)
-    if path.exists():
-        shutil.rmtree(path, ignore_errors=True)
+def _force_remove(path: Path) -> None:
+    """强制删除目录（Windows 下 Git 对象文件为只读，需先去掉只读属性）。"""
+    if not path.exists():
+        return
+    for root, dirs, files in os.walk(path):
+        for name in dirs + files:
+            item = Path(root) / name
+            try:
+                os.chmod(item, stat.S_IWRITE)
+            except OSError:
+                pass
+    shutil.rmtree(path, ignore_errors=True)
 
+
+def clone_repo(repo: Qwerty) -> Path:
+    """克隆仓库；若本地副本已存在则增量更新。"""
+    path = repo_local_path(repo)
     path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        git_repo = GitRepo.clone_from(repo.url, str(path))
-    except Exception as exc:
-        raise GitAnalyzeError(f"仓库克隆失败：{exc}") from exc
+
+    is_valid_repo = (path / ".git" / "HEAD").exists() and (path / ".git" / "config").exists()
+    if is_valid_repo:
+        try:
+            git_repo = GitRepo(path)
+            git_repo.remotes.origin.fetch(prune=True)
+            try:
+                git_repo.git.reset("--hard", "origin/HEAD")
+            except Exception:
+                pass
+            git_repo.git.clean("-xdf")
+        except Exception as exc:
+            raise GitAnalyzeError(f"仓库更新失败：{exc}") from exc
+    else:
+        _force_remove(path)
+        try:
+            git_repo = GitRepo.clone_from(repo.url, str(path))
+        except Exception as exc:
+            raise GitAnalyzeError(f"仓库克隆失败：{exc}") from exc
 
     repo.local_path = str(path)
     try:
@@ -63,11 +87,85 @@ def count_commits(local_path: Path) -> int:
         return 0
 
 
-def _to_naive_utc(value: datetime) -> datetime:
-    """统一转换为不带时区信息的 UTC 时间。"""
-    if value.tzinfo is not None:
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
-    return value
+def _parse_iso_datetime(value: str) -> datetime:
+    """解析 git 的 ISO 8601 作者时间并转为不带时区的 UTC。"""
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return datetime.now(timezone.utc).replace(tzinfo=None)
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return parsed
+
+
+def _read_git_log(local_path: Path, max_commits: int) -> list:
+    """批量读取最近 max_commits 条提交及其文件变更。"""
+    command = [
+        "git",
+        "-C",
+        str(local_path),
+        "log",
+        f"--max-count={max_commits}",
+        "--numstat",
+        "--no-renames",
+        f"--pretty=format:{GIT_LOG_FORMAT}",
+    ]
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        raise GitAnalyzeError(f"读取 Git 历史失败：{exc.stderr or exc}") from exc
+
+    records: list = []
+    current: Optional[dict] = None
+    for line in result.stdout.splitlines():
+        if line.startswith("__COMMIT__\x00"):
+            if current is not None:
+                records.append(current)
+            parts = line.split("\x00")
+            if len(parts) < 6:
+                current = None
+                continue
+            current = {
+                "hash": parts[1],
+                "author_name": parts[2] or "unknown",
+                "author_email": (parts[3] or "unknown@unknown").lower(),
+                "committed_at": _parse_iso_datetime(parts[4]),
+                "message": parts[5],
+                "insertions": 0,
+                "deletions": 0,
+                "files": [],
+            }
+        elif current is not None and line.strip():
+            fields = line.split("\t", 2)
+            if len(fields) < 3:
+                continue
+            added, deleted, file_path = fields
+            file_path = file_path.replace("\\", "/")
+            if not file_path:
+                continue
+            insertions = int(added) if added.isdigit() else 0
+            deletions = int(deleted) if deleted.isdigit() else 0
+            current["files"].append(
+                {
+                    "path": file_path,
+                    "change_type": "M",
+                    "insertions": insertions,
+                    "deletions": deletions,
+                }
+            )
+            current["insertions"] += insertions
+            current["deletions"] += deletions
+
+    if current is not None:
+        records.append(current)
+    return records
 
 
 def parse_commits(
@@ -78,58 +176,55 @@ def parse_commits(
     """解析提交历史并写入数据库，返回概要统计。"""
     max_commits = int(current_app.config["MAX_COMMITS"])
     total_available = count_commits(local_path)
-    total_target = min(total_available, max_commits) if total_available else max_commits
 
     # 重新分析前清空旧数据，保证结果可复现
     Commit.query.filter_by(repo_id=repo.id).delete(synchronize_session=False)
     Contributor.query.filter_by(repo_id=repo.id).delete(synchronize_session=False)
     db.session.commit()
 
+    if total_available == 0:
+        return {"commits": 0, "contributors": 0, "total_available": 0}
+
+    if progress:
+        progress(12, "正在读取 Git 历史")
+    records = _read_git_log(local_path, max_commits)
+    total = len(records)
+
     contributors: dict = {}
-    processed = 0
-
     try:
-        drill = DrillRepository(str(local_path), order="reverse")
-        for commit in drill.traverse_commits():
-            if processed >= max_commits:
-                break
-
-            committed_at = _to_naive_utc(commit.author_date)
-            message = commit.msg or ""
+        for processed, record in enumerate(records, start=1):
             commit_row = Commit(
                 repo_id=repo.id,
-                hash=commit.hash,
-                author_name=commit.author.name or "unknown",
-                author_email=(commit.author.email or "unknown@unknown").lower(),
-                committed_at=committed_at,
-                message=message,
-                category=classify_commit_message(message),
-                insertions=commit.insertions or 0,
-                deletions=commit.deletions or 0,
-                files_changed=len(commit.modified_files or []),
+                hash=record["hash"],
+                author_name=record["author_name"],
+                author_email=record["author_email"],
+                committed_at=record["committed_at"],
+                message=record["message"],
+                category=classify_commit_message(record["message"]),
+                insertions=record["insertions"],
+                deletions=record["deletions"],
+                files_changed=len(record["files"]),
             )
             db.session.add(commit_row)
             db.session.flush()
 
-            for modified in commit.modified_files or []:
-                file_path = (modified.new_path or modified.old_path or "").replace("\\", "/")
-                if not file_path:
-                    continue
+            for file_info in record["files"]:
                 db.session.add(
                     CommitFile(
                         commit_id=commit_row.id,
-                        file_path=file_path,
-                        change_type=CHANGE_TYPE_MAP.get(modified.change_type, "M"),
-                        insertions=modified.added_lines or 0,
-                        deletions=modified.deleted_lines or 0,
+                        file_path=file_info["path"],
+                        change_type=file_info["change_type"],
+                        insertions=file_info["insertions"],
+                        deletions=file_info["deletions"],
                     )
                 )
 
-            email = commit_row.author_email
+            committed_at = record["committed_at"]
+            email = record["author_email"]
             info = contributors.get(email)
             if info is None:
                 contributors[email] = {
-                    "name": commit_row.author_name,
+                    "name": record["author_name"],
                     "count": 1,
                     "first": committed_at,
                     "last": committed_at,
@@ -140,23 +235,22 @@ def parse_commits(
                     info["first"] = committed_at
                 if committed_at > info["last"]:
                     info["last"] = committed_at
-                    info["name"] = commit_row.author_name
+                    info["name"] = record["author_name"]
 
-            processed += 1
-            if processed % 200 == 0:
+            if processed % 500 == 0:
                 db.session.commit()
                 if progress:
-                    percent = min(95, int(processed / total_target * 95)) if total_target else 95
-                    progress(percent, f"已解析 {processed}/{total_target} 条提交")
+                    percent = 15 + int(processed / total * 75) if total else 90
+                    progress(min(percent, 90), f"已写入 {processed}/{total} 条提交")
 
         db.session.commit()
     except Exception as exc:
         db.session.rollback()
         raise GitAnalyzeError(f"提交解析失败：{exc}") from exc
 
-    _save_contributors(repo.id, contributors, processed)
+    _save_contributors(repo.id, contributors, total)
     return {
-        "commits": processed,
+        "commits": total,
         "contributors": len(contributors),
         "total_available": total_available,
     }

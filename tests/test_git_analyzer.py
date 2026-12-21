@@ -118,3 +118,6 @@ def test_clone_repo(app, sample_repo):
         assert repo.local_path == str(path)
         assert repo.default_branch == "main"
         assert repo_local_path(repo).name.startswith(f"{repo.id}_")
+        second_path = clone_repo(repo)
+        assert second_path == path
+        assert (second_path / ".git").exists()
