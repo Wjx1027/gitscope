@@ -3,7 +3,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.models import Qwerty, db
-from app.services import code_stats, git_stats, issue_analyzer
+from app.services import code_stats, git_stats, issue_analyzer, overview_service
 
 api_metrics_bp = Blueprint("api_metrics", __name__, url_prefix="/api")
 
@@ -84,4 +84,12 @@ def code_dependencies(repo_id: int):
     db.get_or_404(Qwerty, repo_id)
     return jsonify(
         {"code": 0, "message": "ok", "data": code_stats.get_code_dependencies(repo_id)}
+    )
+
+@api_metrics_bp.get("/repos/<int:repo_id>/overview")
+def repo_overview(repo_id: int):
+    """仓库总览指标。"""
+    db.get_or_404(Qwerty, repo_id)
+    return jsonify(
+        {"code": 0, "message": "ok", "data": overview_service.get_repo_overview(repo_id)}
     )

@@ -73,7 +73,7 @@
                 <span class="repo-time">{{ repo.created_at.strftime('%Y-%m-%d') }} 添加</span>
                 <div class="repo-card-actions">
                     {% if repo.status == 'done' %}
-                    <a class="btn btn-primary btn-sm" href="{{ url_for('evolution.index', repo_id=repo.id) }}">查看分析</a>
+                    <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard.index', repo_id=repo.id) }}">查看分析</a>
                     <form method="post" action="{{ url_for('repo.analyze', repo_id=repo.id) }}">
                         <button class="btn btn-ghost btn-sm" type="submit">重新分析</button>
                     </form>

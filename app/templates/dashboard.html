@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} 分析总览 · GitScope{% endblock %}
+{% block page_title %}分析总览{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-main">
+        <a class="back-link" href="{{ url_for('home.index', _anchor='repos') }}">← 返回仓库列表</a>
+        <h1>{{ repo.name }}
+            {% if repo.status == 'done' %}<span class="badge badge-done">已完成</span>{% endif %}
+        </h1>
+        <p class="page-sub">{{ repo.url }}</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('report.index', repo_id=repo.id) }}">查看分析报告</a>
+</div>
+
+<nav class="analysis-tabs">
+    <a class="tab active" href="{{ url_for('dashboard.index', repo_id=repo.id) }}">总览</a>
+    <a class="tab" href="{{ url_for('evolution.index', repo_id=repo.id) }}">演化分析</a>
+    <a class="tab" href="{{ url_for('issues.index', repo_id=repo.id) }}">Issue 规律</a>
+    <a class="tab" href="{{ url_for('code.index', repo_id=repo.id) }}">代码健康度</a>
+</nav>
+
+<section class="metric-grid">
+    <article class="stat-card">
+        <p class="stat-label">提交总数</p>
+        <p class="stat-value" id="dash-commits">—</p>
+        <p class="stat-hint">条 Git 提交</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">贡献者</p>
+        <p class="stat-value" id="dash-contributors">—</p>
+        <p class="stat-hint">位开发者</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">Issue 总数</p>
+        <p class="stat-value" id="dash-issues">—</p>
+        <p class="stat-hint">条缺陷与讨论</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">平均复杂度</p>
+        <p class="stat-value" id="dash-complexity">—</p>
+        <p class="stat-hint">圈复杂度均值</p>
+    </article>
+</section>
+
+<section class="chart-grid">
+    <article class="panel chart-card chart-wide">
+        <div class="chart-head">
+            <h2>提交趋势</h2>
+            <p>按月的提交数量变化</p>
+        </div>
+        <div class="chart" id="chart-dash-trend"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>提交类型分布</h2>
+            <p>feat / fix / docs 等类型占比</p>
+        </div>
+        <div class="chart" id="chart-dash-categories"></div>
+    </article>
+    <article class="panel chart-card">
+        <div class="chart-head">
+            <h2>Issue 状态</h2>
+            <p>开放与关闭占比</p>
+        </div>
+        <div class="chart" id="chart-dash-issues"></div>
+    </article>
+    <article class="panel chart-card chart-wide">
+        <div class="chart-head">
+            <h2>贡献者 TOP 10</h2>
+            <p>按提交次数排序</p>
+        </div>
+        <div class="chart" id="chart-dash-contributors"></div>
+    </article>
+</section>
+
+<section class="quick-links">
+    <a class="quick-link" href="{{ url_for('evolution.index', repo_id=repo.id) }}">
+        <strong>演化分析 →</strong>
+        <span>提交趋势、贡献者结构与文件热度</span>
+    </a>
+    <a class="quick-link" href="{{ url_for('issues.index', repo_id=repo.id) }}">
+        <strong>Issue 规律 →</strong>
+        <span>缺陷生命周期与标签分布</span>
+    </a>
+    <a class="quick-link" href="{{ url_for('code.index', repo_id=repo.id) }}">
+        <strong>代码健康度 →</strong>
+        <span>复杂度、坏味道与模块依赖</span>
+    </a>
+    <a class="quick-link" href="{{ url_for('report.index', repo_id=repo.id) }}">
+        <strong>分析报告 →</strong>
+        <span>一键生成可下载的 Markdown 报告</span>
+    </a>
+</section>
+
+<script>window.GITSCOPE_REPO_ID = {{ repo.id }};</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1095,6 +1095,127 @@ body {
     color: var(--text-secondary);
 }
 
+/* ---------- 快捷入口与分析报告 ---------- */
+
+.quick-links {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 22px;
+}
+
+.quick-link {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.quick-link:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+}
+
+.quick-link strong {
+    font-size: 14.5px;
+}
+
+.quick-link span {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.report-panel {
+    padding: 34px 40px;
+}
+
+.report-content {
+    line-height: 1.9;
+    font-size: 14px;
+}
+
+.report-content h1 {
+    font-size: 24px;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+}
+
+.report-content h2 {
+    font-size: 18px;
+    margin: 26px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+.report-content h3 {
+    font-size: 15px;
+    margin: 18px 0 8px;
+}
+
+.report-content p {
+    margin: 8px 0;
+    color: var(--text-secondary);
+}
+
+.report-content ul {
+    margin: 8px 0 8px 22px;
+    color: var(--text-secondary);
+}
+
+.report-content li {
+    margin: 4px 0;
+}
+
+.report-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.report-content th,
+.report-content td {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+.report-content th {
+    background: var(--surface-muted);
+    font-weight: 600;
+}
+
+.report-content code {
+    background: var(--surface-muted);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+}
+
+@media (max-width: 1100px) {
+    .quick-links {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .quick-links {
+        grid-template-columns: 1fr;
+    }
+
+    .report-panel {
+        padding: 22px 18px;
+    }
+}
+
 @media (max-width: 1100px) {
     .metric-grid {
         grid-template-columns: repeat(2, 1fr);
