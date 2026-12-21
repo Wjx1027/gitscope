@@ -1,0 +1,121 @@
+{% block head_extra %}{% endblock %}
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GitScope · 开源仓库演化洞察{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    {% block styles %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('home.index') }}">
+            <span class="brand-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 17l5-6 4 4 6-8 3 4"/>
+                    <path d="M3 21h18"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <strong>GitScope</strong>
+                <small>开源仓库演化洞察</small>
+            </span>
+        </a>
+
+        <nav class="nav">
+            <p class="nav-label">工作台</p>
+            <a class="nav-item {% if request.endpoint == 'home.index' %}active{% endif %}"
+               href="{{ url_for('home.index') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+                    <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+                    <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+                    <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+                </svg>
+                总览
+            </a>
+            <a class="nav-item {% if request.endpoint and 'repo' in request.endpoint %}active{% endif %}"
+               href="{{ url_for('home.index') }}#repos">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16M4 12h16M4 17h10"/>
+                </svg>
+                分析仓库
+            </a>
+
+            <p class="nav-label">分析视图</p>
+            <span class="nav-item disabled" title="第 4 步上线">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 17l5-6 4 4 6-8 3 4"/>
+                </svg>
+                演化分析
+                <em class="nav-soon">待上线</em>
+            </span>
+            <span class="nav-item disabled" title="第 5 步上线">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 8v4l2.5 2.5"/>
+                </svg>
+                Issue 规律
+                <em class="nav-soon">待上线</em>
+            </span>
+            <span class="nav-item disabled" title="第 6 步上线">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 5l-2 14"/>
+                </svg>
+                代码健康度
+                <em class="nav-soon">待上线</em>
+            </span>
+        </nav>
+
+        <div class="sidebar-foot">
+            <p>2026 开源软件基础</p>
+            <span>v0.1 · 骨架阶段</span>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-title">{% block page_title %}总览{% endblock %}</div>
+            <div class="topbar-actions">
+                <button id="theme-toggle" class="icon-btn" type="button" title="切换浅色 / 暗色主题">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+                    </svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

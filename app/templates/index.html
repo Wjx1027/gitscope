@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}总览 · GitScope{% endblock %}
+{% block page_title %}总览{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <span class="hero-badge">2026 开源软件基础 · 课程大作业</span>
+        <h1>看见开源项目的<br><span>演化脉络</span></h1>
+        <p>从 Git 提交历史、Issue 缺陷报告到代码健康度，一站式量化分析知名 Python 开源项目，
+            洞察社区协作与代码质量的真实规律。</p>
+    </div>
+    <div class="hero-orbit" aria-hidden="true"></div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <p class="stat-label">收录仓库</p>
+        <p class="stat-value">{{ stats.repos }}</p>
+        <p class="stat-hint">个开源项目</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">分析完成</p>
+        <p class="stat-value">{{ stats.done }}</p>
+        <p class="stat-hint">个仓库已出报告</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">提交记录</p>
+        <p class="stat-value">{{ "{:,}".format(stats.commits) }}</p>
+        <p class="stat-hint">条 Git 提交</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">Issue 记录</p>
+        <p class="stat-value">{{ "{:,}".format(stats.issues) }}</p>
+        <p class="stat-hint">条缺陷与讨论</p>
+    </article>
+</section>
+
+<section class="panel" id="repos">
+    <div class="panel-header">
+        <div>
+            <h2>分析仓库</h2>
+            <p>添加 GitHub 上的开源仓库，一键完成演化、缺陷与代码健康度分析。</p>
+        </div>
+    </div>
+
+    <form class="repo-form" method="post" action="{{ url_for('repo.create') }}" autocomplete="off">
+        <div class="field">
+            <label for="repo-url">GitHub 仓库 URL</label>
+            <input id="repo-url" name="url" type="text" required
+                   placeholder="https://github.com/pallets/flask">
+        </div>
+        <div class="field">
+            <label for="repo-name">显示名称（可选）</label>
+            <input id="repo-name" name="name" type="text" placeholder="默认使用仓库名">
+        </div>
+        <button class="btn btn-primary" type="submit">添加仓库</button>
+    </form>
+
+    {% if repos %}
+    <div class="repo-grid">
+        {% set status_text = {'pending': '待分析', 'cloning': '克隆中', 'analyzing': '分析中', 'done': '已完成', 'failed': '失败'} %}
+        {% for repo in repos %}
+        <article class="repo-card">
+            <div class="repo-card-head">
+                <span class="repo-avatar">{{ repo.name[0] | upper }}</span>
+                <span class="badge badge-{{ repo.status }}">{{ status_text.get(repo.status, repo.status) }}</span>
+            </div>
+            <h3>{{ repo.name }}</h3>
+            <p class="repo-url">{{ repo.url }}</p>
+            <div class="repo-card-foot">
+                <span class="repo-time">{{ repo.created_at.strftime('%Y-%m-%d') }} 添加</span>
+                <form method="post" action="{{ url_for('repo.delete', repo_id=repo.id) }}"
+                      onsubmit="return confirm('确定删除仓库「{{ repo.name }}」及其全部分析数据吗？');">
+                    <button class="btn btn-danger-ghost btn-sm" type="submit">删除</button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/>
+                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                <path d="M9 13h6M9 17h4"/>
+            </svg>
+        </div>
+        <h3>还没有分析仓库</h3>
+        <p>在上方表单添加第一个 GitHub 仓库，推荐从 Flask、requests、httpx 等知名 Python 项目开始。</p>
+    </div>
+    {% endif %}
+</section>
+
+<section class="feature-grid">
+    <article class="feature-card">
+        <span class="feature-icon" style="--tone: #eef2ff;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 17l5-6 4 4 6-8 3 4"/>
+            </svg>
+        </span>
+        <h3>演化分析</h3>
+        <p>提交趋势、代码规模增长、贡献者结构与文件热度，揭示项目生命周期规律。</p>
+    </article>
+    <article class="feature-card">
+        <span class="feature-icon" style="--tone: #ecfdf5;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 8v4l2.5 2.5"/>
+            </svg>
+        </span>
+        <h3>缺陷规律</h3>
+        <p>Issue 生命周期、修复效率与标签分布，量化项目的缺陷响应能力。</p>
+    </article>
+    <article class="feature-card">
+        <span class="feature-icon" style="--tone: #fffbeb;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 5l-2 14"/>
+            </svg>
+        </span>
+        <h3>代码健康度</h3>
+        <p>基于 libcst / ast 的静态扫描，评估圈复杂度、函数规模与代码坏味道。</p>
+    </article>
+</section>
+{% endblock %}
