@@ -37,7 +37,7 @@ GitScope 是一个基于 Flask 的开源仓库分析平台，对知名 Python �
 |---|---|
 | 后端 | Python 3.11、Flask 3、Flask-SQLAlchemy、SQLite |
 | 前端 | Jinja2 服务端渲染、ECharts 5、自定义 CSS 设计系统（浅色/暗色主题） |
-| 分析 | git log --numstat、GitPython、libcst、ast、radon、pandas |
+| 分析 | git log --numstat、GitPython、libcst、ast、radon |
 | 测试 | pytest、pytest-cov |
 
 ## 快速开始
