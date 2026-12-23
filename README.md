@@ -126,7 +126,7 @@ gitscope/
 .venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
 ```
 
-当前状态：**94 项测试全部通过，代码覆盖率 86%**；另包含 Hypothesis 模糊测试实验（900 组随机输入，未发现真实缺陷）。
+当前状态：**99 项测试全部通过，代码覆盖率 87%**；另包含 Hypothesis 模糊测试实验（900 组随机输入，未发现真实缺陷）。
 
 ## 分析指标口径
 
