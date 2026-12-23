@@ -1,5 +1,8 @@
 # GitScope — 开源软件仓库演化洞察平台
 
+[![Tests](https://github.com/Wjx1027/gitscope/actions/workflows/test.yml/badge.svg)](https://github.com/Wjx1027/gitscope/actions/workflows/test.yml)
+[![Python](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
+
 > 2026 年开源软件基础课程大作业
 >
 > 小组成员：吴金鑫（20242081373）、邓嘉豪（20242081561）

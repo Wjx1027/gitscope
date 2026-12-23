@@ -12,6 +12,8 @@ CONVENTIONAL_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+MERGE_PATTERN = re.compile(r"^Merge\b", re.IGNORECASE)
+
 TYPE_MAP = {
     "feat": "feat",
     "feature": "feat",
@@ -29,13 +31,39 @@ TYPE_MAP = {
 }
 
 KEYWORD_RULES = [
-    ("fix", re.compile(r"\b(fix|bug|hotfix)\b|修复", re.IGNORECASE)),
-    ("feat", re.compile(r"\b(add|new|support|feature)\b|新增|支持|实现", re.IGNORECASE)),
-    ("docs", re.compile(r"\b(doc|docs|readme)\b|文档", re.IGNORECASE)),
-    ("refactor", re.compile(r"\brefactor\b|重构", re.IGNORECASE)),
-    ("test", re.compile(r"\b(test|tests)\b|测试", re.IGNORECASE)),
-    ("chore", re.compile(r"\b(chore|build|release)\b|版本|依赖", re.IGNORECASE)),
+    ("docs", re.compile(r"\b(docs?|readme|docstrings?|documentation|typo|rst)\b|文档", re.IGNORECASE)),
+    ("test", re.compile(r"\b(tests?|pytest)\b|测试", re.IGNORECASE)),
+    (
+        "chore",
+        re.compile(
+            r"\b(chore|build|release|version|bump|dependencies?|unpin|tox|sphinx|flit|ci|workflow|pre-commit)\b|依赖|版本",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "refactor",
+        re.compile(
+            r"\b(refactor|rename|move|drop|remove|removed|simplify|unify|restructure|split|repurpose|performance|cleanup|change)\b|重构",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "fix",
+        re.compile(
+            r"\b(fix|fixed|bug|hotfix|abort|handle|prevent|avoid|correct|resolve|patch)\b|修复",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "feat",
+        re.compile(
+            r"\b(add(?:ed|ing)?|new|support|allow|implement|(?:re)?introduce|initial|enable)\b|新增|支持|实现",
+            re.IGNORECASE,
+        ),
+    ),
 ]
+
+SUBJECT_SPLIT_PATTERN = re.compile(r"[\s:：]+")
 
 
 def classify_commit_message(message: str) -> str:
@@ -45,6 +73,9 @@ def classify_commit_message(message: str) -> str:
         return "other"
 
     subject = text.splitlines()[0]
+    if MERGE_PATTERN.match(subject):
+        return "other"
+
     match = CONVENTIONAL_PATTERN.match(subject)
     if match:
         return TYPE_MAP.get(match.group("type").lower(), "other")
