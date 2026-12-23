@@ -14,6 +14,19 @@ GitScope 是一个基于 Flask 的开源仓库分析平台，对知名 Python �
 | Issue 缺陷规律 | 月度新增/关闭趋势、生命周期分布、标签分布、Bug 占比、修复效率 |
 | 代码健康度 | 基于 libcst + ast + radon 的圈复杂度、函数规模、坏味道规则、模块依赖图 |
 | 总览与报告 | Dashboard 聚合指标、Markdown 报告预览与下载 |
+| 多仓库对比 | 选择 1–4 个仓库对比提交、Issue 与代码质量指标（表格 + 雷达图） |
+
+## 界面预览
+
+| 分析总览 | 演化分析 |
+|---|---|
+| ![分析总览](docs/images/dashboard.png) | ![演化分析](docs/images/evolution.png) |
+
+| Issue 规律 | 代码健康度 |
+|---|---|
+| ![Issue 规律](docs/images/issues.png) | ![代码健康度](docs/images/code.png) |
+
+![多仓库对比](docs/images/compare.png)
 
 ## 技术栈
 
@@ -66,6 +79,7 @@ MAX_COMMITS=20000
 4. 「Issue 规律」页点击「采集 Issue 数据」（Flask 实测约 5 分钟，2,783 条）
 5. 「代码健康度」页点击「扫描代码」（Flask 实测约 3 秒）
 6. 「分析报告」页预览 / 下载 Markdown 报告
+7. 首页点击「多仓库对比」，勾选多个仓库生成对比表格与雷达图
 
 ## 目录结构
 
@@ -109,7 +123,7 @@ gitscope/
 .venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
 ```
 
-当前状态：**76 项测试全部通过，代码覆盖率 75%**。
+当前状态：**94 项测试全部通过，代码覆盖率 86%**；另包含 Hypothesis 模糊测试实验（900 组随机输入，未发现真实缺陷）。
 
 ## 分析指标口径
 

@@ -3,7 +3,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.models import Qwerty, db
-from app.services import code_stats, git_stats, issue_analyzer, overview_service
+from app.services import code_stats, compare_service, git_stats, issue_analyzer, overview_service
 
 api_metrics_bp = Blueprint("api_metrics", __name__, url_prefix="/api")
 
@@ -92,4 +92,24 @@ def repo_overview(repo_id: int):
     db.get_or_404(Qwerty, repo_id)
     return jsonify(
         {"code": 0, "message": "ok", "data": overview_service.get_repo_overview(repo_id)}
+    )
+
+@api_metrics_bp.get("/compare")
+def compare_repos():
+    """多仓库指标对比。"""
+    ids_param = request.args.get("ids", "")
+    repo_ids = [int(value) for value in ids_param.split(",") if value.strip().isdigit()]
+    if not repo_ids:
+        return (
+            jsonify(
+                {"code": 4001, "message": "请提供至少一个仓库 ID", "data": {"items": []}}
+            ),
+            400,
+        )
+    return jsonify(
+        {
+            "code": 0,
+            "message": "ok",
+            "data": compare_service.get_compare_data(repo_ids[:4]),
+        }
     )

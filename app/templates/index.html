@@ -43,6 +43,7 @@
             <h2>分析仓库</h2>
             <p>添加 GitHub 上的开源仓库，一键完成演化、缺陷与代码健康度分析。</p>
         </div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('compare.index') }}">多仓库对比</a>
     </div>
 
     <form class="repo-form" method="post" action="{{ url_for('repo.create') }}" autocomplete="off">

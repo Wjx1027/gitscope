@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}多仓库对比 · GitScope{% endblock %}
+{% block page_title %}多仓库对比{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-main">
+        <a class="back-link" href="{{ url_for('home.index') }}">← 返回首页</a>
+        <h1>多仓库对比</h1>
+        <p class="page-sub">选择 1–4 个仓库，对比提交规模、社区活跃度、Issue 与代码质量指标</p>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="table-toolbar">
+        <h2>选择仓库</h2>
+        <button class="btn btn-primary btn-sm" id="compare-btn" type="button">开始对比</button>
+    </div>
+    <div class="compare-selector" id="compare-selector">
+        {% for repo in repos %}
+        <label class="compare-option">
+            <input type="checkbox" value="{{ repo.id }}" {% if loop.index <= 2 %}checked{% endif %}>
+            <span class="compare-option-name">{{ repo.name }}</span>
+            <span class="badge badge-{{ repo.status }}">
+                {% if repo.status == 'done' %}已完成{% elif repo.status == 'pending' %}待分析{% else %}{{ repo.status }}{% endif %}
+            </span>
+        </label>
+        {% else %}
+        <p class="chart-empty">还没有仓库，请先在首页添加并完成分析。</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel" style="margin-top: 16px;">
+    <div class="chart-head">
+        <h2>指标对比</h2>
+        <p>雷达图为各指标相对最大值归一化后的结果</p>
+    </div>
+    <div class="chart" id="chart-compare-radar" style="height: 420px;"></div>
+    <div class="table-wrap">
+        <table class="data-table" id="compare-table"></table>
+    </div>
+</section>
+
+<script>window.GITSCOPE_COMPARE_URL = "{{ url_for('api_metrics.compare_repos') }}";</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/compare.js') }}"></script>
+{% endblock %}
